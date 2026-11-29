@@ -97,7 +97,7 @@ export const AuthModal: React.FC = () => {
                 Supabase Auth &middot; RLS
               </span>
               <h2 id="auth-modal-title" className="t-h3" style={{ margin: "2px 0 0" }}>
-                {mode === "signin" ? "Sign In to Campus Radar" : "Create Student Account"}
+                {mode === "signin" ? "Sign In to CommandCast" : "Create CommandCast Account"}
               </h2>
             </div>
           </div>

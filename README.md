@@ -16,7 +16,7 @@
 
 ## 🌟 Executive Overview
 
-Campus Radar solves the pervasive problem of outdated, expired, and irrelevant job boards. Traditional aggregators scrape stale listings, display generic company career homepages, and list US-restricted openings as remote.
+CommandCast solves the pervasive problem of outdated, expired, and irrelevant job boards. Traditional aggregators scrape stale listings, display generic company career homepages, and list US-restricted openings as remote.
 
 CommandCast operates on a **Deterministic Zero-Fabrication Pipeline**:
 * **Direct Requisition Resolution**: Every listing links directly to a specific ATS requisition (Ashby, Lever, Greenhouse) with a verified UUID / Job ID.

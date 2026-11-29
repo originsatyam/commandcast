@@ -23,7 +23,7 @@ export function mapDbRecordToOpportunity(row: any): OpportunityListing {
     skills: row.skills || [],
     deadline: row.deadline || new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString(),
     verifiedDate: row.verified_date || new Date().toISOString(),
-    verifiedBy: row.verified_by || "Campus Radar Autonomous ATS Engine",
+    verifiedBy: row.verified_by || "CommandCast Autonomous ATS Engine",
     directApplyUrl: row.direct_apply_url,
     sourcePlatform: row.source_platform || "Direct ATS Requisition",
     description: row.description || "Direct verified requisition linking directly to official career portal.",
@@ -56,7 +56,7 @@ export function mapDbRecordToOpportunity(row: any): OpportunityListing {
 }
 
 /**
- * Resilient Hybrid Ingestion Service for Campus Radar Opportunities.
+ * Resilient Hybrid Ingestion Service for CommandCast Opportunities.
  * Tries Supabase first; if table is empty or connection fails, seamlessly falls back to verified baseline.
  */
 export async function fetchVerifiedOpportunities(forceRefresh = false): Promise<OpportunityListing[]> {
@@ -65,10 +65,17 @@ export async function fetchVerifiedOpportunities(forceRefresh = false): Promise<
       return MOCK_OPPORTUNITIES;
     }
 
-    const { data, error } = await supabase
+    // 3.5s timeout safety race to prevent UI freeze if remote database is paused or waking up
+    const fetchPromise = supabase
       .from("opportunities")
       .select("*")
       .order("verified_date", { ascending: false });
+
+    const timeoutPromise = new Promise<{ data: null; error: { message: string } }>((resolve) =>
+      setTimeout(() => resolve({ data: null, error: { message: "Supabase connection timeout" } }), 3500)
+    );
+
+    const { data, error } = (await Promise.race([fetchPromise, timeoutPromise])) as any;
 
     if (error || !data || data.length === 0) {
       if (forceRefresh) {

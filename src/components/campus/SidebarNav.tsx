@@ -31,7 +31,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   return (
     <aside
       className={`side ${isCollapsed ? "is-collapsed" : ""}`}
-      aria-label="Campus Radar navigation"
+      aria-label="CommandCast navigation"
     >
       {/* Brand & Collapse Header Row */}
       <div className="brand-row">
@@ -42,7 +42,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             e.preventDefault();
             onSelectTab("radar");
           }}
-          title="Campus Radar Home"
+          title="CommandCast Home"
         >
           <svg viewBox="0 0 28 28" aria-hidden="true">
             <rect width="28" height="28" rx="9" fill="var(--primary)" />
@@ -50,7 +50,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             <circle cx="14" cy="14" r="3.6" fill="none" stroke="var(--on-primary)" strokeWidth="1.6" />
             <circle cx="19.2" cy="8.8" r="2.1" fill="var(--on-primary)" />
           </svg>
-          {!isCollapsed && <span>Campus Radar</span>}
+          {!isCollapsed && <span>CommandCast</span>}
         </a>
 
         {/* Sidebar Collapse / Expand Toggle Button */}
@@ -147,7 +147,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           className={activeTab === "comparison" ? "active" : ""}
           aria-current={activeTab === "comparison" ? "true" : undefined}
           onClick={() => onSelectTab("comparison")}
-          title="Why Campus Radar Exists"
+          title="Why CommandCast Exists"
         >
           <svg className="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="9" />

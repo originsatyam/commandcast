@@ -20,11 +20,17 @@ export async function getOpportunities(): Promise<OpportunityListing[]> {
   }
 
   try {
-    const { data, error } = await supabase
+    const fetchPromise = supabase
       .from("opportunities")
       .select("*")
       .eq("is_active", true)
       .order("deadline", { ascending: true });
+
+    const timeoutPromise = new Promise<{ data: null; error: { message: string } }>((resolve) =>
+      setTimeout(() => resolve({ data: null, error: { message: "Supabase query timeout" } }), 3500)
+    );
+
+    const { data, error } = (await Promise.race([fetchPromise, timeoutPromise])) as any;
 
     if (error || !data || data.length === 0) {
       console.warn("Supabase fetch returned empty or error, using verified cache:", error?.message);
@@ -109,11 +115,17 @@ export async function fetchUserProfile(userId: string): Promise<StudentProfile |
   if (!supabase) return null;
 
   try {
-    const { data, error } = await supabase
+    const fetchPromise = supabase
       .from("profiles")
       .select("*")
       .eq("user_id", userId)
       .maybeSingle();
+
+    const timeoutPromise = new Promise<{ data: null; error: { message: string } }>((resolve) =>
+      setTimeout(() => resolve({ data: null, error: { message: "Supabase timeout" } }), 3500)
+    );
+
+    const { data, error } = (await Promise.race([fetchPromise, timeoutPromise])) as any;
 
     if (error || !data) return null;
 
@@ -148,11 +160,17 @@ export async function fetchUserApplications(
   if (!supabase) return [];
 
   try {
-    const { data, error } = await supabase
+    const fetchPromise = supabase
       .from("applications")
       .select("*")
       .eq("user_id", userId)
       .order("saved_at", { ascending: false });
+
+    const timeoutPromise = new Promise<{ data: null; error: { message: string } }>((resolve) =>
+      setTimeout(() => resolve({ data: null, error: { message: "Supabase timeout" } }), 3500)
+    );
+
+    const { data, error } = (await Promise.race([fetchPromise, timeoutPromise])) as any;
 
     if (error || !data) return [];
 

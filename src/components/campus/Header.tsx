@@ -25,7 +25,7 @@ export const Header: React.FC<HeaderProps> = ({
           className="brand"
           onClick={() => onSelectTab("radar")}
           style={{ background: "none", border: "none", padding: 0 }}
-          aria-label="Campus Radar Home"
+          aria-label="CommandCast Home"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: 24, height: 24, flex: "none" }}>
             <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -33,10 +33,10 @@ export const Header: React.FC<HeaderProps> = ({
             <path d="M12 12l4.6-4.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             <circle cx="16.8" cy="7.2" r="2.2" fill="var(--accent)" />
           </svg>
-          <span>Campus Radar</span>
+          <span>CommandCast</span>
         </button>
 
-        <nav className="nav" aria-label="Campus Radar Sections">
+        <nav className="nav" aria-label="CommandCast Sections">
           <button
             type="button"
             className={activeTab === "radar" ? "active" : ""}
@@ -59,7 +59,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-current={activeTab === "comparison" ? "page" : undefined}
             onClick={() => onSelectTab("comparison")}
           >
-            Why Campus Radar
+            Why CommandCast
           </button>
           <button
             type="button"

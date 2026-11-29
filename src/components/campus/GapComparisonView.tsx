@@ -5,10 +5,10 @@ export const GapComparisonView: React.FC = () => {
     <div style={{ display: "grid", gap: "var(--s-6)" }}>
       {/* Header */}
       <div>
-        <p className="t-label">Placement Discovery Problem &middot; The Campus Radar Difference</p>
-        <h2 className="t-h1">Why Campus Radar Exists</h2>
+        <p className="t-label">Placement Discovery Problem &middot; The CommandCast Difference</p>
+        <h2 className="t-h1">Why CommandCast Exists</h2>
         <p className="t-lead" style={{ marginTop: 8 }}>
-          Most job portals cater to recruiters and experienced professionals. Students get buried under expired reposts and ghost jobs. Campus Radar cuts through the noise with strict batch filtering and live ATS verification.
+          Most job portals cater to recruiters and experienced professionals. Students get buried under expired reposts and ghost jobs. CommandCast cuts through the noise with strict batch filtering and live ATS verification.
         </p>
       </div>
 
@@ -84,11 +84,11 @@ export const GapComparisonView: React.FC = () => {
           </div>
         </div>
 
-        {/* Card 3: Campus Radar */}
+        {/* Card 3: CommandCast */}
         <div className="comp-card highlight">
           <div className="comp-header">
             <div>
-              <h3 className="comp-title">Campus Radar</h3>
+              <h3 className="comp-title">CommandCast</h3>
               <p className="comp-desc">Built strictly for design & product engineering talent</p>
             </div>
             <span className="badge violet">Verified</span>
