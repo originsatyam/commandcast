@@ -44,7 +44,7 @@ const makeOpp = (overrides: Partial<OpportunityListing>): OpportunityListing => 
 
 describe("Unified Profile Matching Engine", () => {
   it("matches a Remote Product Designer role for a Remote Product Designer profile", () => {
-    const opp = makeOpp({ title: "Sr Product Designer", workplaceType: "Remote" });
+    const opp = makeOpp({ title: "Product Designer", workplaceType: "Remote" });
     const res = evaluateProfileMatch(opp, baseProfile);
     expect(res.isFit).toBe(true);
     expect(res.matchesRole).toBe(true);
@@ -110,5 +110,19 @@ describe("Unified Profile Matching Engine", () => {
     const res = evaluateProfileMatch(opp, engProfile);
     expect(res.isFit).toBe(true);
     expect(res.matchesRole).toBe(true);
+  });
+
+  it("NEVER matches Senior, Lead, or Director roles for an Intern / Fresher profile", () => {
+    const fresherProfile: StudentProfile = {
+      ...baseProfile,
+      experienceLevel: "Intern / Fresher"
+    };
+    const srOpp = makeOpp({ title: "Sr Product Designer" });
+    const leadOpp = makeOpp({ title: "Lead Product Designer" });
+    const dirOpp = makeOpp({ title: "Director, Product Experience & Design - India" });
+
+    expect(evaluateProfileMatch(srOpp, fresherProfile).isFit).toBe(false);
+    expect(evaluateProfileMatch(leadOpp, fresherProfile).isFit).toBe(false);
+    expect(evaluateProfileMatch(dirOpp, fresherProfile).isFit).toBe(false);
   });
 });

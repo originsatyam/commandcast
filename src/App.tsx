@@ -215,13 +215,16 @@ const CampusRadarContent: React.FC = () => {
 
     try {
       const targetRole = profile.targetRole || (profile.skills.some((s) => /design|figma|ui/i.test(s)) ? "Product Designer" : "Software Engineer");
-      const query = filters.searchQuery || `${targetRole} intern`;
+      const levelHint = profile.experienceLevel === "Intern / Fresher" ? "intern junior" : "";
+      const query = filters.searchQuery || `${levelHint} ${targetRole}`.trim();
       const liveListings = await searchLiveOpportunities(
         query,
         profile.graduationBatch || "2027",
         undefined,
         targetRole,
-        profile.skills
+        profile.skills,
+        profile.customPrompt,
+        profile.experienceLevel
       );
 
       if (liveListings.length > 0) {
@@ -231,9 +234,9 @@ const CampusRadarContent: React.FC = () => {
           const newUnique = liveListings.filter((l) => !existingUrls.has(l.directApplyUrl));
           return [...newUnique, ...prev];
         });
-        showToast(`Discovered ${liveListings.length} direct ATS requisitions!`, undefined, undefined);
+        showToast(`Discovered ${liveListings.length} verified ATS requisitions!`, undefined, undefined);
       } else {
-        showToast("No new opportunities found on live index. Try another query.", undefined, undefined);
+        showToast("No new matching opportunities found on live index for your constraints.", undefined, undefined);
       }
     } catch (err: any) {
       showToast(`Scan error: ${err.message || "Network error"}`, undefined, undefined);
@@ -292,13 +295,14 @@ const CampusRadarContent: React.FC = () => {
       return true;
     });
 
-    // If candidate has configured a personalized prompt, rank opportunities by prompt relevance score
+    // If candidate has configured a personalized prompt, strictly filter out disqualified roles and rank by prompt score
     if (profile.customPrompt && profile.customPrompt.trim().length > 0) {
-      return [...baseFiltered].sort((a, b) => {
-        const scoreA = scoreOpportunityWithPrompt(a, profile.customPrompt!).score;
-        const scoreB = scoreOpportunityWithPrompt(b, profile.customPrompt!).score;
-        return scoreB - scoreA;
-      });
+      const promptText = profile.customPrompt;
+      return baseFiltered
+        .map((opp) => ({ opp, match: scoreOpportunityWithPrompt(opp, promptText) }))
+        .filter(({ match }) => match.isMatched)
+        .sort((a, b) => b.match.score - a.match.score)
+        .map(({ opp }) => opp);
     }
 
     return baseFiltered;

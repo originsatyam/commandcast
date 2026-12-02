@@ -117,11 +117,11 @@ export async function searchJobsWithFirecrawl(
     }
   }
 
-  const cleanRole = roleQuery.replace(/intern|junior|senior|lead/gi, "").trim() || "Product Designer";
-  // Construct targeted search queries across the top 3 verified ATS providers
+  const cleanRole = roleQuery.trim() || "Product Designer Intern";
+  // Construct targeted search queries across the top 3 verified ATS providers (preserving junior/intern/fresher intent)
   const searchQueries = [
-    `site:jobs.ashbyhq.com OR site:jobs.lever.co OR site:job-boards.greenhouse.io "${cleanRole}" "Remote" ("India" OR "Anywhere" OR "Worldwide")`,
-    `site:jobs.ashbyhq.com OR site:jobs.lever.co "${cleanRole}" ("India" OR "Remote")`
+    `site:jobs.ashbyhq.com OR site:jobs.lever.co OR site:job-boards.greenhouse.io "${cleanRole}" ("India" OR "Bengaluru" OR "Remote")`,
+    `site:jobs.lever.co OR site:jobs.ashbyhq.com "${cleanRole}" "India"`
   ];
 
   const jobsMap = new Map<string, DiscoveredATSJob>();

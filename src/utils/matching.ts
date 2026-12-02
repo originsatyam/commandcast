@@ -5,6 +5,7 @@ export interface ProfileMatchResult {
   matchesRole: boolean;
   matchesSkills: boolean;
   matchesLocation: boolean;
+  matchesSeniority: boolean;
   matchedSkills: string[];
   score: number;
 }
@@ -13,8 +14,53 @@ const DESIGN_ROLE_RE = /\b(design|designer|ui\/ux|ui|ux|figma|interaction|visual
 const ENG_ROLE_RE = /\b(engineer|developer|swe|software|frontend|front-end|backend|back-end|full[- ]?stack|platform|security|systems|oss)\b/i;
 const GENERIC_ROLE_STOP_WORDS = new Set(["sr", "sr.", "senior", "junior", "jr", "lead", "principal", "staff", "intern", "product", "associate", "head", "director"]);
 
+const SENIOR_TITLE_RE = /\b(sr\.?|senior|lead|principal|staff|director|head|vp|manager|architect|iii|ii)\b/i;
+const JUNIOR_TITLE_RE = /\b(intern|internship|junior|jr\.?|fresher|entry|associate|trainee|graduate|apprentice)\b/i;
+
+const KNOWN_INDIAN_COMPANIES = new Set([
+  "cred", "meesho", "groww", "razorpay", "swiggy", "zomato", "phonepe", "zepto",
+  "fampay", "smallcase", "slice", "jupiter", "khatabook", "postman", "browserstack",
+  "chargebee", "freshworks", "signoz", "zerodha", "hasura", "nykaa", "paytm",
+  "ola", "urban company", "dream11", "sharechat", "cars24", "spinny", "plum", "sprinto", "atlan"
+]);
+
 /**
- * Evaluates whether an opportunity matches a candidate's role, skills, and location.
+ * Classifies job seniority strictly from title and category.
+ */
+export function detectJobSeniority(opp: OpportunityListing): "junior" | "mid" | "senior" {
+  if (SENIOR_TITLE_RE.test(opp.title)) {
+    return "senior";
+  }
+  if (JUNIOR_TITLE_RE.test(opp.title) || opp.category === "Internship" || opp.category === "New Grad") {
+    return "junior";
+  }
+  return "mid";
+}
+
+/**
+ * Detects whether an opportunity is from an Indian company (not a foreign company with an India remote branch).
+ */
+export function isIndianCompany(opp: OpportunityListing): boolean {
+  const companyLower = opp.company.toLowerCase().trim();
+  if (KNOWN_INDIAN_COMPANIES.has(companyLower)) {
+    return true;
+  }
+
+  const locLower = opp.location.toLowerCase();
+  const isIndianCity = /\b(bengaluru|bangalore|mumbai|delhi|ncr|gurgaon|gurugram|noida|hyderabad|pune|chennai|kolkata)\b/i.test(locLower);
+  const isForeignCorpHint = /\b(us|usa|united states|california|san francisco|new york|europe|uk|london|colorado|austin|texas)\b/i.test(
+    `${opp.description} ${opp.remoteIndiaDetails?.proofNotes || ""} ${opp.remoteIndiaDetails?.timezoneOverlap || ""}`
+  );
+
+  if (isIndianCity && !isForeignCorpHint) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Evaluates whether an opportunity matches a candidate's role, skills, seniority, and location.
  * Used as the single source of truth across Feed Filtering, Card "Fits you" badges, and Profile Match Counters.
  */
 export function evaluateProfileMatch(
@@ -41,7 +87,21 @@ export function evaluateProfileMatch(
         : titleLower.includes(targetRole.toLowerCase());
   }
 
-  // 2. Skill matching (exact case-insensitive or substring match)
+  // 2. Seniority matching (CRITICAL: Freshers/Interns/Juniors must NEVER match Senior/Director/Lead roles)
+  const jobSeniority = detectJobSeniority(opp);
+  const candidateLevel = profile.experienceLevel || (
+    profile.yearOfStudy && /1st|2nd|3rd|final/i.test(profile.yearOfStudy)
+      ? "Intern / Fresher"
+      : "Junior (0-2 yrs)"
+  );
+  const isCandidateJuniorOrFresher =
+    candidateLevel === "Intern / Fresher" || candidateLevel === "Junior (0-2 yrs)";
+
+  const matchesSeniority = isCandidateJuniorOrFresher
+    ? jobSeniority !== "senior"
+    : true;
+
+  // 3. Skill matching (exact case-insensitive or substring match)
   const userSkills = (profile.skills || []).map((s) => s.trim().toLowerCase()).filter(Boolean);
   const matchedSkills = opp.skills.filter((oppSkill) => {
     const oppLower = oppSkill.toLowerCase();
@@ -49,7 +109,7 @@ export function evaluateProfileMatch(
   });
   const matchesSkills = matchedSkills.length > 0;
 
-  // 3. Location matching
+  // 4. Location matching
   const prefLoc = (profile.preferredLocation || "Remote").trim().toLowerCase();
   let matchesLocation = true;
   if (prefLoc === "remote") {
@@ -64,7 +124,7 @@ export function evaluateProfileMatch(
       opp.workplaceType === "Remote";
   }
 
-  // 4. Composite fit & score
+  // 5. Composite fit & score
   // Prevent cross-discipline false positives (e.g., Frontend Engineer with Figma skills should NOT match Product Designer)
   const isPureEngRoleForDesignTarget =
     DESIGN_ROLE_RE.test(targetRole) && ENG_ROLE_RE.test(titleLower) && !DESIGN_ROLE_RE.test(titleLower);
@@ -75,18 +135,21 @@ export function evaluateProfileMatch(
     !isPureEngRoleForDesignTarget &&
     !isPureDesignRoleForEngTarget &&
     (matchesRole || matchedSkills.length >= 2 || (matchesSkills && DESIGN_ROLE_RE.test(targetRole) && !ENG_ROLE_RE.test(titleLower)));
-  const isFit = hasDomainFit && matchesLocation;
+
+  const isFit = hasDomainFit && matchesLocation && matchesSeniority;
 
   let score = 0;
-  if (matchesRole) score += 50;
-  score += Math.min(35, matchedSkills.length * 12);
+  if (matchesRole) score += 45;
+  score += Math.min(30, matchedSkills.length * 10);
   if (matchesLocation) score += 15;
+  if (matchesSeniority) score += 10;
 
   return {
     isFit,
     matchesRole,
     matchesSkills,
     matchesLocation,
+    matchesSeniority,
     matchedSkills,
     score: Math.min(100, score)
   };

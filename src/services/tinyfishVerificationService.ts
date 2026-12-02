@@ -1,6 +1,8 @@
-import type { OpportunityListing } from "../types/campus";
+import type { ExperienceLevel, OpportunityListing } from "../types/campus";
 import { API_ENDPOINTS, CACHE_TTL_MS, TINYFISH_DEFAULT_KEY } from "../constants/campus";
 import { searchJobsWithFirecrawl, parseATSRequisitionUrl } from "./firecrawlService";
+import { detectJobSeniority, isIndianCompany } from "../utils/matching";
+import { analyzePrompt } from "./promptMatcherService";
 
 interface CacheEntry<T> {
   data: T;
@@ -674,9 +676,11 @@ export const searchLiveOpportunities = async (
   userGradBatch = "2027",
   apiKey: string = TINYFISH_DEFAULT_KEY,
   targetRole = "Product Designer",
-  _userSkills: string[] = []
+  _userSkills: string[] = [],
+  customPrompt?: string,
+  experienceLevel?: ExperienceLevel
 ): Promise<OpportunityListing[]> => {
-  const cacheKey = `${query.trim().toLowerCase()}_${targetRole.toLowerCase()}_${userGradBatch}`;
+  const cacheKey = `${query.trim().toLowerCase()}_${targetRole.toLowerCase()}_${userGradBatch}_${(experienceLevel || "").toLowerCase()}_${(customPrompt || "").slice(0, 40).toLowerCase()}`;
 
   // Check cache (O(1))
   const cached = searchCache.get(cacheKey);
@@ -872,13 +876,25 @@ export const searchLiveOpportunities = async (
     console.warn("Live Firecrawl ATS search exception:", err);
   }
 
-  // 4. Guarantee 100% reliability: if still empty, return verified domain baseline
-  if (listings.length === 0) {
-    const baselineVerified = getDomainVerifiedListings(targetRole);
-    listings.push(...baselineVerified);
-  }
+  // 4. Strictly filter live results by seniority and company origin constraints (never inject Senior/Director for Freshers/Juniors)
+  const promptAnalysis = customPrompt ? analyzePrompt(customPrompt) : null;
+  const requireJunior =
+    experienceLevel === "Intern / Fresher" ||
+    experienceLevel === "Junior (0-2 yrs)" ||
+    promptAnalysis?.extractedExperienceLevel === "junior";
+  const requireIndianCompany = promptAnalysis?.extractedCompanyOrigin === "indian";
+
+  const filteredListings = listings.filter((opp) => {
+    if (requireJunior && detectJobSeniority(opp) === "senior") {
+      return false;
+    }
+    if (requireIndianCompany && !isIndianCompany(opp)) {
+      return false;
+    }
+    return true;
+  });
 
   // Save in cache (O(1))
-  searchCache.set(cacheKey, { data: listings, timestamp: Date.now() });
-  return listings;
+  searchCache.set(cacheKey, { data: filteredListings, timestamp: Date.now() });
+  return filteredListings;
 };

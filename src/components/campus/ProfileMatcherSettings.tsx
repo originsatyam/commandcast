@@ -121,6 +121,7 @@ export const ProfileMatcherSettings: React.FC<ProfileMatcherSettingsProps> = ({
         ...formData,
         name: parsed.name || formData.name,
         targetRole: parsed.roleTitle || formData.targetRole || "Product Designer",
+        experienceLevel: parsed.experienceLevel || formData.experienceLevel || "Intern / Fresher",
         preferredLocation: parsed.preferredLocation || formData.preferredLocation || "Remote",
         skills: parsed.skills && parsed.skills.length > 0 ? parsed.skills : formData.skills,
         college: parsed.college || formData.college,

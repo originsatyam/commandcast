@@ -50,5 +50,32 @@ describe("resumeParserService", () => {
     expect(result.skills).toContain("PyTorch");
     expect(result.skills).toContain("Machine Learning");
   });
+
+  it("reads file content for generic filenames (My_Resume_2026.pdf) and detects Product Designer + Intern/Fresher", async () => {
+    const file = new File(
+      ["B.Des Student 2027 Fresher Portfolio: Figma, Design Systems, Wireframing, Prototyping, User Research"],
+      "My_Resume_2026.pdf",
+      { type: "application/pdf" }
+    );
+
+    const result = await parseResumeFile(file);
+
+    expect(result.roleTitle).toBe("Product Designer");
+    expect(result.experienceLevel).toBe("Intern / Fresher");
+    expect(result.skills).toContain("Figma");
+  });
+
+  it("detects Senior experience level when resume explicitly states 6+ years and Senior role", async () => {
+    const file = new File(
+      ["Senior Product Designer with 6+ years of experience leading Design Systems and Figma teams"],
+      "Ananya_Verma_CV.pdf",
+      { type: "application/pdf" }
+    );
+
+    const result = await parseResumeFile(file);
+
+    expect(result.roleTitle).toBe("Product Designer");
+    expect(result.experienceLevel).toBe("Senior (5+ yrs)");
+  });
 });
 

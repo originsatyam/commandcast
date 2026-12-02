@@ -66,4 +66,23 @@ describe("Prompt Matcher Service & Edge Cases", () => {
     expect(updatedProfile.preferredLocation).toBe("Bengaluru");
     expect(updatedProfile.promptOverwriteRole).toBe(true);
   });
+
+  it("strictly excludes Senior/Director roles and foreign companies when prompt asks for junior, fresher, Indian companies", () => {
+    const prompt = "I am looking for junior, fresher Product Designer roles in Indian companies, not foreign companies";
+    const analysis = analyzePrompt(prompt);
+
+    expect(analysis.extractedExperienceLevel).toBe("junior");
+    expect(analysis.extractedCompanyOrigin).toBe("indian");
+    expect(analysis.extractedRole).toBe("Product Designer");
+
+    const credOpp = MOCK_OPPORTUNITIES.find((o) => o.company === "CRED")!;
+    const jumpCloudDirectorOpp = MOCK_OPPORTUNITIES.find((o) => o.company === "JumpCloud")!;
+    const highLevelSrOpp = MOCK_OPPORTUNITIES.find((o) => o.company === "HighLevel")!;
+    const famPaySweOpp = MOCK_OPPORTUNITIES.find((o) => o.company === "FamPay")!;
+
+    expect(scoreOpportunityWithPrompt(credOpp, prompt).isMatched).toBe(true);
+    expect(scoreOpportunityWithPrompt(jumpCloudDirectorOpp, prompt).isMatched).toBe(false);
+    expect(scoreOpportunityWithPrompt(highLevelSrOpp, prompt).isMatched).toBe(false);
+    expect(scoreOpportunityWithPrompt(famPaySweOpp, prompt).isMatched).toBe(false);
+  });
 });

@@ -23,7 +23,7 @@ export const FILTER_OPTIONS = {
   YEARS: ["All", "1st Year", "2nd Year", "3rd Year", "Final Year"] as const,
   DEGREES: ["All", "B.Tech", "B.Des", "B.E.", "B.S.", "BCA", "MCA"] as const,
   MODES: ["All", "Remote", "Hybrid", "In-Office"] as const,
-  CATEGORIES: ["All", "Internship", "Hackathon", "Fellowship"] as const,
+  CATEGORIES: ["All", "Internship", "New Grad", "Full-Time"] as const,
   STAGES: ["Saved", "Applied", "Interviewing", "Offer"] as const
 } as const;
 

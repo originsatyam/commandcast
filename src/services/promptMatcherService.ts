@@ -1,4 +1,5 @@
 import type { OpportunityListing, StudentProfile } from "../types/campus";
+import { detectJobSeniority, isIndianCompany } from "../utils/matching";
 
 export const MAX_PROMPT_WORDS = 2000;
 
@@ -9,6 +10,8 @@ export interface PromptAnalysisResult {
   extractedSkills: string[];
   extractedLocation?: string;
   extractedWorkplaceType?: "Remote" | "Hybrid" | "In-Office";
+  extractedExperienceLevel?: "junior" | "mid" | "senior";
+  extractedCompanyOrigin?: "indian" | "foreign" | "any";
   extractedMinStipend?: number;
   keywords: string[];
 }
@@ -116,6 +119,20 @@ export function analyzePrompt(promptText: string): PromptAnalysisResult {
     extractedLocation = "Hyderabad";
   }
 
+  // 3b. Experience / Seniority constraint
+  let extractedExperienceLevel: "junior" | "mid" | "senior" | undefined;
+  if (/\b(junior|fresher|freshers|intern|internship|entry[- ]?level|new grad|0-1|0-2|student)\b/i.test(lower)) {
+    extractedExperienceLevel = "junior";
+  } else if (/\b(senior|lead|principal|director|5\+\s*years)\b/i.test(lower)) {
+    extractedExperienceLevel = "senior";
+  }
+
+  // 3c. Company origin constraint ("Indian companies, not foreign companies")
+  let extractedCompanyOrigin: "indian" | "foreign" | "any" | undefined;
+  if (/\b(indian compan|indian startup|india[- ]based|not foreign|no foreign|only indian|domestic compan)\b/i.test(lower)) {
+    extractedCompanyOrigin = "indian";
+  }
+
   // 4. Tokenized keywords (for fuzzy matching)
   const rawWords = lower.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2);
   const stopWords = new Set(["the", "and", "for", "with", "that", "this", "from", "are", "have", "you", "should", "want", "like", "will", "can", "also"]);
@@ -128,6 +145,8 @@ export function analyzePrompt(promptText: string): PromptAnalysisResult {
     extractedSkills,
     extractedLocation,
     extractedWorkplaceType,
+    extractedExperienceLevel,
+    extractedCompanyOrigin,
     keywords
   };
 }
@@ -147,10 +166,17 @@ export function overwriteProfileFromPrompt(
     : currentProfile.skills;
 
   const updatedLocation = analysis.extractedLocation || currentProfile.preferredLocation;
+  const updatedExpLevel =
+    analysis.extractedExperienceLevel === "junior"
+      ? "Intern / Fresher"
+      : analysis.extractedExperienceLevel === "senior"
+        ? "Senior (5+ yrs)"
+        : currentProfile.experienceLevel;
 
   return {
     ...currentProfile,
     targetRole: updatedRole,
+    experienceLevel: updatedExpLevel,
     skills: mergedSkills,
     preferredLocation: updatedLocation,
     customPrompt: promptText,
@@ -172,6 +198,33 @@ export function scoreOpportunityWithPrompt(
   const analysis = analyzePrompt(promptText);
   let score = 20; // base score
   const matchReasons: string[] = [];
+
+  // Hard Constraint 1: Seniority mismatch (e.g., prompt asks for junior/fresher, job is Sr/Director/Lead)
+  const jobSeniority = detectJobSeniority(opp);
+  if (analysis.extractedExperienceLevel === "junior") {
+    if (jobSeniority === "senior") {
+      return {
+        score: 10,
+        isMatched: false,
+        matchReasons: ["Excluded: Senior/Lead/Director role does not match junior/fresher requirement"]
+      };
+    }
+    score += 15;
+    matchReasons.push("Matches junior / entry-level seniority");
+  }
+
+  // Hard Constraint 2: Company origin mismatch (e.g., prompt asks for Indian companies, not foreign)
+  if (analysis.extractedCompanyOrigin === "indian") {
+    if (!isIndianCompany(opp)) {
+      return {
+        score: 10,
+        isMatched: false,
+        matchReasons: [`Excluded: ${opp.company} is not an Indian company`]
+      };
+    }
+    score += 15;
+    matchReasons.push(`Verified Indian company: ${opp.company}`);
+  }
 
   const oppText = [
     opp.title,
@@ -203,6 +256,13 @@ export function scoreOpportunityWithPrompt(
     if (roleMatched) {
       score += 25;
       matchReasons.push(`Matches role constraint: "${analysis.extractedRole}"`);
+    } else {
+      // If prompt explicitly requested a role and this listing is a different discipline, disqualify it
+      return {
+        score: 15,
+        isMatched: false,
+        matchReasons: [`Excluded: Role does not match "${analysis.extractedRole}"`]
+      };
     }
   }
 

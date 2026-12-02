@@ -1,6 +1,8 @@
 export type WorkplaceType = "Remote" | "Hybrid" | "In-Office";
 
-export type OpportunityCategory = "Internship" | "Hackathon" | "Fellowship" | "New Grad";
+export type OpportunityCategory = "Internship" | "Hackathon" | "Fellowship" | "New Grad" | "Full-Time";
+
+export type ExperienceLevel = "Intern / Fresher" | "Junior (0-2 yrs)" | "Mid-Level (2-4 yrs)" | "Senior (5+ yrs)";
 
 export type ApplicationStage = "Saved" | "Applied" | "Interviewing" | "Offer" | "Closed";
 
@@ -55,6 +57,7 @@ export interface OpportunityListing {
 export interface StudentProfile {
   name: string;
   targetRole?: string; // Type of job being sought (e.g. "Product Designer", "Software Engineer")
+  experienceLevel?: ExperienceLevel; // Prevents recommending Senior/Director roles to Freshers/Juniors
   preferredLocation: string;
   skills: string[];
   college?: string;
