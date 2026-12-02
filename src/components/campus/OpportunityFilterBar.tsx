@@ -176,7 +176,7 @@ export const OpportunityFilterBar: React.FC<OpportunityFilterBarProps> = ({
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span className="t-label">Radar Status:</span>
           <span className="badge ok">
-            ✓ Active ATS Live Index
+            ✓ Curated Golden Dataset · Direct ATS
           </span>
         </div>
 

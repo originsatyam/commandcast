@@ -346,18 +346,18 @@ const CampusRadarContent: React.FC = () => {
             {/* Streamlined Hero Header */}
             <header className="hero hero-compact">
               <div className="hero-meta-row">
-                <span className="t-label kick">Verified Opportunities &middot; Autumn 2026</span>
+                <span className="t-label kick">Verified Golden Dataset &middot; Live ATS Links</span>
                 <span className="badge ok">
                   <svg className="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
-                  Live ATS Verified
+                  Deterministic Eval Mode
                 </span>
                 <span className="badge violet">{profile.targetRole || "Product Design"}</span>
               </div>
               <h1 className="t-display">Direct ATS roles. Real stipends. Zero ghost jobs.</h1>
               <p className="t-lead">
-                Verified opportunities linking directly to official company careers portals, active within 24 hours.
+                Curated golden dataset of direct ATS requisitions with deterministic seniority, location, and skill matching.
               </p>
             </header>
 
