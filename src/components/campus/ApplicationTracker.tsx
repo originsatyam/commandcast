@@ -10,7 +10,6 @@ interface ApplicationTrackerProps {
 }
 
 const STAGES = FILTER_OPTIONS.STAGES;
-const REFERENCE_TIMESTAMP = new Date("2026-10-27T18:00:00Z").getTime();
 const STAGE_INDEX_MAP = new Map<ApplicationStage, number>(
   STAGES.map((s, idx) => [s, idx])
 );
@@ -22,6 +21,7 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({
   onExploreOpportunities
 }) => {
   const [activeStageFilter, setActiveStageFilter] = useState<string>("All");
+  const [nowTimestamp] = useState(() => Date.now());
 
   // Time & Space Complexity: O(N) stage counts in a single pass
   const stageCounts = useMemo(() => {
@@ -89,7 +89,7 @@ export const ApplicationTracker: React.FC<ApplicationTrackerProps> = ({
           {filtered.map((app) => {
             const opp = app.opportunity;
             const deadline = new Date(opp.deadline).getTime();
-            const diffDays = Math.ceil((deadline - REFERENCE_TIMESTAMP) / (1000 * 60 * 60 * 24));
+            const diffDays = Math.ceil((deadline - nowTimestamp) / (1000 * 60 * 60 * 24));
             const isClosed = diffDays <= 0;
             const isUrgent = diffDays > 0 && diffDays <= 7;
             const currentStageIndex = STAGE_INDEX_MAP.get(app.status as ApplicationStage) ?? 0;

@@ -9,6 +9,7 @@ import {
 } from "../../services/promptMatcherService";
 import { WisprVoicePill } from "../common/WisprVoicePill";
 import { sounds } from "../../services/soundEffectsService";
+import { evaluateProfileMatch } from "../../utils/matching";
 
 interface ProfileMatcherSettingsProps {
   profile: StudentProfile;
@@ -37,18 +38,10 @@ export const ProfileMatcherSettings: React.FC<ProfileMatcherSettingsProps> = ({
   const isApproachingLimit = wordCount >= 1800;
   const isLimitReached = wordCount >= MAX_PROMPT_WORDS;
 
-  // Time Complexity: Compute matched count with memoization
+  // Time Complexity: Compute matched count with unified matching engine
   const matchCount = useMemo(() => {
-    const roleKeyword = (formData.targetRole || "").toLowerCase();
-    const userSkills = formData.skills.map((s) => s.toLowerCase());
-
-    return opportunities.filter((opp) => {
-      const titleMatch = roleKeyword ? opp.title.toLowerCase().includes(roleKeyword.split(" ")[0]) : true;
-      const skillMatch = opp.skills.some((sk) => userSkills.includes(sk.toLowerCase()));
-      const locMatch = formData.preferredLocation === "Remote" ? opp.workplaceType === "Remote" : true;
-      return titleMatch || skillMatch || locMatch;
-    }).length;
-  }, [opportunities, formData.targetRole, formData.skills, formData.preferredLocation]);
+    return opportunities.filter((opp) => evaluateProfileMatch(opp, formData).isFit).length;
+  }, [opportunities, formData]);
 
   const handlePromptChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const val = e.target.value;

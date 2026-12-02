@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { sounds } from "../../services/soundEffectsService";
 
 interface PriorityPassModalProps {
@@ -12,7 +12,10 @@ export const PriorityPassModal: React.FC<PriorityPassModalProps> = ({
   onClose,
   targetRole = "Product Designer"
 }) => {
+  const [enrolled, setEnrolled] = useState(false);
+
   const handleClose = useCallback(() => {
+    setEnrolled(false);
     onClose();
   }, [onClose]);
 
@@ -30,8 +33,15 @@ export const PriorityPassModal: React.FC<PriorityPassModalProps> = ({
 
   const handleEnroll = () => {
     sounds.playSparkle();
-    alert("Priority Radar Pass waitlist recorded! We will notify you as soon as direct Razorpay checkout opens for your batch.");
-    handleClose();
+    try {
+      localStorage.setItem("commandcast_priority_pass_waitlist", JSON.stringify({
+        targetRole,
+        joinedAt: new Date().toISOString()
+      }));
+    } catch {
+      // ignore storage errors
+    }
+    setEnrolled(true);
   };
 
   return (
@@ -99,34 +109,62 @@ export const PriorityPassModal: React.FC<PriorityPassModalProps> = ({
           </div>
         </div>
 
-        {/* Pricing & CTA */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 14, borderTop: "1px solid var(--line)" }}>
-          <div>
-            <span className="t-label" style={{ display: "block" }}>Monthly Pass</span>
-            <span className="mono" style={{ fontWeight: 700, fontSize: "1.125rem" }}>₹199 / month</span>
+        {/* Pricing & CTA or Confirmation */}
+        {enrolled ? (
+          <div
+            style={{
+              padding: "14px 16px",
+              borderRadius: "var(--r-md)",
+              background: "var(--violet-soft)",
+              border: "1px solid var(--violet)",
+              color: "var(--violet)",
+              fontSize: "0.875rem",
+              lineHeight: 1.5,
+              display: "grid",
+              gap: 10
+            }}
+          >
+            <div>
+              <strong>✓ Priority Radar Pass Waitlist Confirmed</strong>
+              <p style={{ margin: "4px 0 0", color: "var(--ink)" }}>
+                Your {targetRole} track is queued for 15-minute ATS webhook alerts. We will notify you as soon as direct checkout opens.
+              </p>
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <button type="button" className="btn btn-primary btn-sm" onClick={handleClose}>
+                Done
+              </button>
+            </div>
           </div>
+        ) : (
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 14, borderTop: "1px solid var(--line)" }}>
+            <div>
+              <span className="t-label" style={{ display: "block" }}>Monthly Pass</span>
+              <span className="mono" style={{ fontWeight: 700, fontSize: "1.125rem" }}>₹199 / month</span>
+            </div>
 
-          <div style={{ display: "flex", gap: 8 }}>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={handleClose}
-            >
-              Maybe Later
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handleEnroll}
-              style={{ padding: "0 18px", height: 38 }}
-            >
-              <span>Get Priority Pass</span>
-              <svg className="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M5 12h14M12 5l7 7-7 7" />
-              </svg>
-            </button>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleClose}
+              >
+                Maybe Later
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleEnroll}
+                style={{ padding: "0 18px", height: 38 }}
+              >
+                <span>Get Priority Pass</span>
+                <svg className="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

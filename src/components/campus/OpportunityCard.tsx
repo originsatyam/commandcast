@@ -3,6 +3,7 @@ import type { OpportunityListing, StudentProfile } from "../../types/campus";
 import { verifyOpportunityUrl, extractCleanDomain, type LiveVerificationResult } from "../../services/tinyfishVerificationService";
 import { normalizeCompensation } from "../../utils/compensation";
 import { sounds } from "../../services/soundEffectsService";
+import { evaluateProfileMatch } from "../../utils/matching";
 
 interface OpportunityCardProps {
   opportunity: OpportunityListing;
@@ -11,8 +12,6 @@ interface OpportunityCardProps {
   onViewDetails: (opp: OpportunityListing) => void;
   profile: StudentProfile;
 }
-
-const REFERENCE_TIMESTAMP = new Date("2026-10-27T18:00:00Z").getTime();
 
 export const OpportunityCard: React.FC<OpportunityCardProps> = ({
   opportunity,
@@ -24,11 +23,12 @@ export const OpportunityCard: React.FC<OpportunityCardProps> = ({
   const [isVerifying, setIsVerifying] = useState(false);
   const [liveVerification, setLiveVerification] = useState<LiveVerificationResult | null>(null);
   const [logoError, setLogoError] = useState(false);
+  const [nowTimestamp] = useState(() => Date.now());
 
   // Time Complexity: Compute deadline metrics with memoization
   const { isClosed, isUrgent, diffDays, deadlineFormatted } = useMemo(() => {
     const deadlineDate = new Date(opportunity.deadline).getTime();
-    const diff = Math.ceil((deadlineDate - REFERENCE_TIMESTAMP) / (1000 * 60 * 60 * 24));
+    const diff = Math.ceil((deadlineDate - nowTimestamp) / (1000 * 60 * 60 * 24));
     return {
       isClosed: diff <= 0,
       isUrgent: diff > 0 && diff <= 7,
@@ -38,7 +38,7 @@ export const OpportunityCard: React.FC<OpportunityCardProps> = ({
         day: "numeric"
       })
     };
-  }, [opportunity.deadline]);
+  }, [opportunity.deadline, nowTimestamp]);
 
   // Monogram initials for the tile
   const initials = useMemo(() => {
@@ -53,13 +53,8 @@ export const OpportunityCard: React.FC<OpportunityCardProps> = ({
   // Clean domain lookup
   const domain = useMemo(() => extractCleanDomain(opportunity.directApplyUrl), [opportunity.directApplyUrl]);
 
-  // Check matching role and skills
-  const targetRoleKeyword = (profile.targetRole || "Product Designer").toLowerCase().split(" ")[0];
-  const matchesRole = opportunity.title.toLowerCase().includes(targetRoleKeyword);
-  const matchesSkills = opportunity.skills.some((sk) =>
-    profile.skills.some((ps) => ps.toLowerCase() === sk.toLowerCase())
-  );
-  const isDirectFit = matchesRole || matchesSkills;
+  // Check matching role and skills using unified matcher
+  const isDirectFit = useMemo(() => evaluateProfileMatch(opportunity, profile).isFit, [opportunity, profile]);
 
   // Normalized Compensation
   const comp = useMemo(() => normalizeCompensation(opportunity.stipend), [opportunity.stipend]);
@@ -67,8 +62,8 @@ export const OpportunityCard: React.FC<OpportunityCardProps> = ({
   // Verified days ago
   const verifiedDaysAgo = useMemo(() => {
     const verified = new Date(opportunity.verifiedDate).getTime();
-    return Math.max(1, Math.round((REFERENCE_TIMESTAMP - verified) / (1000 * 60 * 60 * 24)));
-  }, [opportunity.verifiedDate]);
+    return Math.max(0, Math.round((nowTimestamp - verified) / (1000 * 60 * 60 * 24)));
+  }, [opportunity.verifiedDate, nowTimestamp]);
 
   // Live TinyFish Verification Trigger
   const handleLiveVerify = useCallback(async (e: React.MouseEvent) => {

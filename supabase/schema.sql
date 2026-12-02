@@ -73,10 +73,25 @@ create table if not exists public.applications (
   unique(user_id, opportunity_id)
 );
 
--- 4. Enable Row Level Security (RLS) on all exposed tables
+-- 4. Alert Subscribers Table (15-Minute Instant ATS Alerts)
+create table if not exists public.alert_subscribers (
+  id uuid primary key default gen_random_uuid(),
+  contact text not null,
+  type text not null check (type in ('email', 'telegram')),
+  track text not null default 'Product Design',
+  created_at timestamptz default timezone('utc'::text, now()) not null
+);
+
+-- 5. Enable Row Level Security (RLS) on all exposed tables
 alter table public.profiles enable row level security;
 alter table public.opportunities enable row level security;
 alter table public.applications enable row level security;
+alter table public.alert_subscribers enable row level security;
+
+create policy "Anyone can insert alert subscriptions"
+  on public.alert_subscribers for insert
+  to public
+  with check (true);
 
 -- Opportunities Policies (Publicly viewable by anyone, unauthenticated or authenticated)
 create policy "Opportunities are viewable by everyone"

@@ -34,6 +34,7 @@ import { PriorityPassModal } from "./components/campus/PriorityPassModal";
 import { fetchVerifiedOpportunities } from "./services/opportunityService";
 import { sounds } from "./services/soundEffectsService";
 import { scoreOpportunityWithPrompt } from "./services/promptMatcherService";
+import { evaluateProfileMatch } from "./utils/matching";
 
 const CampusRadarContent: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
@@ -282,12 +283,10 @@ const CampusRadarContent: React.FC = () => {
         return false;
       }
 
-      // Strict user eligibility filter
+      // Strict user eligibility filter using unified matching engine
       if (onlyEligible) {
-        const roleKey = (profile.targetRole || "Product Designer").toLowerCase().split(" ")[0];
-        const matchesRole = opp.title.toLowerCase().includes(roleKey) || opp.skills.some((sk) => profile.skills.some((ps) => ps.toLowerCase() === sk.toLowerCase()));
-        const matchesLoc = profile.preferredLocation === "Remote" ? opp.workplaceType === "Remote" : true;
-        if (!matchesRole && !matchesLoc) return false;
+        const match = evaluateProfileMatch(opp, profile);
+        if (!match.isFit) return false;
       }
 
       return true;

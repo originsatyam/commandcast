@@ -61,7 +61,7 @@ export const verifyOpportunityUrl = async (
 
   const startTime = performance.now();
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 6500); // 6.5s timeout safety
+  const timeoutId = setTimeout(() => controller.abort(), 12000); // 12s timeout safety for Cloud Chromium
 
   try {
     const response = await fetch(API_ENDPOINTS.TINYFISH_FETCH, {

@@ -123,6 +123,7 @@ Let me know if I can walk you through an interactive demo!
     : null;
 
   return (
+    <>
     <div
       className="modal-backdrop"
       onClick={onClose}
@@ -546,11 +547,13 @@ Let me know if I can walk you through an interactive demo!
           </a>
         </div>
       </div>
+    </div>
 
       <PriorityPassModal
         isOpen={isPriorityPassOpen}
         onClose={() => setIsPriorityPassOpen(false)}
+        targetRole={profile.targetRole}
       />
-    </div>
+    </>
   );
 };

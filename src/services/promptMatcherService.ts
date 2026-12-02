@@ -191,8 +191,16 @@ export function scoreOpportunityWithPrompt(
 
   // Role alignment (+25)
   if (analysis.extractedRole) {
-    const roleToken = analysis.extractedRole.toLowerCase().split(" ")[0];
-    if (oppText.includes(roleToken)) {
+    const roleLower = analysis.extractedRole.toLowerCase();
+    const isDesignPrompt = /design|ui|ux|figma/.test(roleLower);
+    const isEngPrompt = /engineer|developer|swe|frontend|backend/.test(roleLower);
+    const roleMatched = isDesignPrompt
+      ? /\b(design|designer|ui\/ux|figma|interaction)\b/i.test(opp.title) || opp.skills.some((s) => /figma|design/i.test(s))
+      : isEngPrompt
+        ? /\b(engineer|developer|swe|frontend|backend|full[- ]?stack|platform|oss)\b/i.test(opp.title)
+        : oppText.includes(roleLower);
+
+    if (roleMatched) {
       score += 25;
       matchReasons.push(`Matches role constraint: "${analysis.extractedRole}"`);
     }
