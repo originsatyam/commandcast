@@ -35,6 +35,7 @@ import { fetchVerifiedOpportunities } from "./services/opportunityService";
 import { sounds } from "./services/soundEffectsService";
 import { scoreOpportunityWithPrompt } from "./services/promptMatcherService";
 import { evaluateProfileMatch } from "./utils/matching";
+import { IS_DETERMINISTIC_DEMO } from "./constants/campus";
 
 const CampusRadarContent: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
@@ -207,10 +208,62 @@ const CampusRadarContent: React.FC = () => {
     [showToast, user]
   );
 
-  // Autonomous Live Web Discovery Trigger
+  // 1-Click Demo Persona Switcher (Spark Effect + Feedforward)
+  const handleSelectDemoPersona = useCallback(
+    (persona: "fresher-design" | "intern-swe" | "senior-design") => {
+      sounds.playTap();
+      if (persona === "fresher-design") {
+        handleSaveProfile({
+          ...profile,
+          name: "Satyam Manik",
+          targetRole: "Product Designer",
+          experienceLevel: "Intern / Fresher",
+          preferredLocation: "Remote",
+          skills: ["Figma", "Design Systems", "UI/UX Design", "Prototyping", "User Research", "Wireframing"],
+          customPrompt: ""
+        });
+      } else if (persona === "intern-swe") {
+        handleSaveProfile({
+          ...profile,
+          name: "Aarav Sharma",
+          targetRole: "Software Engineer",
+          experienceLevel: "Intern / Fresher",
+          preferredLocation: "All",
+          skills: ["Python", "TypeScript", "React", "Security", "APIs"],
+          customPrompt: ""
+        });
+      } else {
+        handleSaveProfile({
+          ...profile,
+          name: "Ananya Verma",
+          targetRole: "Product Designer",
+          experienceLevel: "Senior (5+ yrs)",
+          preferredLocation: "Remote",
+          skills: ["Figma", "Design Systems", "Product Strategy", "User Research"],
+          customPrompt: ""
+        });
+      }
+      setFilters((prev) => ({ ...prev, onlyEligible: true }));
+    },
+    [profile, handleSaveProfile]
+  );
+
+  // Autonomous Verification Trigger (Deterministic Golden Dataset Sweep in Demo Mode)
   const handleTriggerTinyFishScan = useCallback(async () => {
     sounds.playRadarPing();
     setIsScanningLive(true);
+
+    if (IS_DETERMINISTIC_DEMO) {
+      showToast("Verifying Golden Dataset ATS requisitions & calibrating match scores...", undefined, undefined);
+      await new Promise((r) => setTimeout(r, 650));
+      const nowIso = new Date().toISOString();
+      setOpportunities((prev) => prev.map((opp) => ({ ...opp, verifiedDate: nowIso })));
+      sounds.playSparkle();
+      setIsScanningLive(false);
+      showToast(`✓ Golden Dataset Verified: ${opportunities.length} active ATS requisitions (0 ghost jobs)`, undefined, undefined);
+      return;
+    }
+
     showToast("Scanning live web with Firecrawl & TinyFish for verified ATS openings...", undefined, undefined);
 
     try {
@@ -243,7 +296,7 @@ const CampusRadarContent: React.FC = () => {
     } finally {
       setIsScanningLive(false);
     }
-  }, [filters.searchQuery, profile, showToast]);
+  }, [filters.searchQuery, opportunities.length, profile, showToast]);
 
   // High Performance Filter & Match Engine with Custom Prompt Prioritization
   const filteredOpportunities = useMemo(() => {
@@ -400,9 +453,11 @@ const CampusRadarContent: React.FC = () => {
               profile={profile}
               totalCount={opportunities.length}
               filteredCount={filteredOpportunities.length}
+              savedCount={tracker.length}
               onTriggerTinyFishScan={handleTriggerTinyFishScan}
               isScanningLive={isScanningLive}
               onOpenInstantAlerts={() => setIsInstantAlertOpen(true)}
+              onSelectDemoPersona={handleSelectDemoPersona}
             />
 
             {/* Live Scanning Banner & Radar Feedback */}

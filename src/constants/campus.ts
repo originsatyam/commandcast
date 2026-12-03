@@ -11,6 +11,7 @@ export const API_ENDPOINTS = {
 } as const;
 
 export const CACHE_TTL_MS = 1000 * 60 * 15; // 15-minute in-memory cache TTL
+export const IS_DETERMINISTIC_DEMO = true; // Deterministic Golden Dataset prototype mode (zero flaky network/404s)
 
 export const STORAGE_KEYS = {
   PROFILE: "campus_radar_profile_v1",

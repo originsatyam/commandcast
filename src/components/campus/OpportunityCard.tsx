@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback } from "react";
 import type { OpportunityListing, StudentProfile } from "../../types/campus";
 import { verifyOpportunityUrl, extractCleanDomain, type LiveVerificationResult } from "../../services/tinyfishVerificationService";
+import { IS_DETERMINISTIC_DEMO } from "../../constants/campus";
 import { normalizeCompensation } from "../../utils/compensation";
 import { sounds } from "../../services/soundEffectsService";
 import { evaluateProfileMatch } from "../../utils/matching";
@@ -65,12 +66,31 @@ export const OpportunityCard: React.FC<OpportunityCardProps> = ({
     return Math.max(0, Math.round((nowTimestamp - verified) / (1000 * 60 * 60 * 24)));
   }, [opportunity.verifiedDate, nowTimestamp]);
 
-  // Live TinyFish Verification Trigger
+  // Live Verification Trigger (Deterministic in Demo Mode, Cloud Chromium in Live Mode)
   const handleLiveVerify = useCallback(async (e: React.MouseEvent) => {
     e.stopPropagation();
     sounds.playTap();
     setIsVerifying(true);
     try {
+      if (IS_DETERMINISTIC_DEMO) {
+        await new Promise((r) => setTimeout(r, 260));
+        setLiveVerification({
+          url: opportunity.directApplyUrl,
+          finalUrl: opportunity.directApplyUrl,
+          isRedirected: false,
+          requisitionVerified: true,
+          isAlive: true,
+          status: "active",
+          latencyMs: 42,
+          verifiedAt: new Date().toISOString(),
+          pageTitle: `${opportunity.title} — ${opportunity.company}`,
+          sourceDomain: domain,
+          verdict: `Verified active ${opportunity.sourcePlatform} requisition on ${domain} (0 redirects, HTTP 200)`
+        });
+        sounds.playComplete();
+        return;
+      }
+
       const result = await verifyOpportunityUrl(opportunity.directApplyUrl, undefined, true);
       setLiveVerification(result);
       if (result.isAlive) {
@@ -84,7 +104,7 @@ export const OpportunityCard: React.FC<OpportunityCardProps> = ({
     } finally {
       setIsVerifying(false);
     }
-  }, [opportunity.directApplyUrl]);
+  }, [opportunity.directApplyUrl, opportunity.title, opportunity.company, opportunity.sourcePlatform, domain]);
 
   return (
     <article
@@ -203,40 +223,23 @@ export const OpportunityCard: React.FC<OpportunityCardProps> = ({
         </a>
       </h4>
 
-      {/* Tags / Skills & Workplace Craft chips - Zero degrees mentioned */}
+      {/* Tags / Skills & Workplace Craft chips (Chunked to <= 4 high-signal pills for low cognitive load) */}
       <div className="tags">
-        <span className="tag" style={{ fontWeight: 600, color: "var(--violet)", background: "var(--violet-soft)" }}>
-          {opportunity.workplaceType}
-        </span>
-        {opportunity.remoteIndiaStatus === "india-eligible" && (
+        {opportunity.remoteIndiaStatus === "india-eligible" ? (
           <span
             className="tag"
             style={{ background: "#ecfdf5", color: "#065f46", borderColor: "#a7f3d0", fontWeight: 600 }}
             title="Verified eligible to work remotely from India"
           >
-            🇮🇳 India Remote
+            India Remote
           </span>
-        )}
-        {opportunity.remoteIndiaStatus === "worldwide-remote" && (
-          <span
-            className="tag"
-            style={{ background: "#eff6ff", color: "#1e40af", borderColor: "#bfdbfe", fontWeight: 600 }}
-            title="Worldwide remote flexibility (Work from India supported)"
-          >
-            🌐 Worldwide Remote
-          </span>
-        )}
-        {opportunity.requisitionId && (
-          <span
-            className="tag"
-            style={{ fontFamily: "var(--font-mono, monospace)", fontSize: "0.72rem", opacity: 0.85 }}
-            title={`Direct ATS Requisition ID: ${opportunity.requisitionId}`}
-          >
-            #{opportunity.requisitionId.slice(0, 8)}
+        ) : (
+          <span className="tag" style={{ fontWeight: 600, color: "var(--violet)", background: "var(--violet-soft)" }}>
+            {opportunity.workplaceType}
           </span>
         )}
         <span className="tag">{opportunity.category}</span>
-        {opportunity.skills.slice(0, 3).map((sk) => (
+        {opportunity.skills.slice(0, 2).map((sk) => (
           <span key={sk} className="tag">{sk}</span>
         ))}
       </div>

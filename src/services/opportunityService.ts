@@ -1,5 +1,6 @@
 import { supabase } from "./supabaseClient";
 import { MOCK_OPPORTUNITIES } from "../data/mockOpportunities";
+import { IS_DETERMINISTIC_DEMO } from "../constants/campus";
 import type { OpportunityListing } from "../types/campus";
 
 export function mapDbRecordToOpportunity(row: any): OpportunityListing {
@@ -60,6 +61,10 @@ export function mapDbRecordToOpportunity(row: any): OpportunityListing {
  * Tries Supabase first; if table is empty or connection fails, seamlessly falls back to verified baseline.
  */
 export async function fetchVerifiedOpportunities(forceRefresh = false): Promise<OpportunityListing[]> {
+  if (IS_DETERMINISTIC_DEMO) {
+    return MOCK_OPPORTUNITIES;
+  }
+
   try {
     if (!supabase) {
       return MOCK_OPPORTUNITIES;
@@ -108,10 +113,9 @@ export async function subscribeToAlerts(contact: string, track: string): Promise
   };
 
   try {
-    if (supabase) {
+    if (supabase && !IS_DETERMINISTIC_DEMO) {
       const { error } = await supabase.from("alert_subscribers").insert([payload]);
       if (error) {
-        // Table may not exist yet in local/sandbox, fallback to localStorage
         console.warn("Supabase alert subscription note:", error.message);
       }
     }

@@ -10,9 +10,11 @@ interface OpportunityFilterBarProps {
   profile: StudentProfile;
   totalCount: number;
   filteredCount: number;
+  savedCount?: number;
   onTriggerTinyFishScan: () => void;
   isScanningLive: boolean;
   onOpenInstantAlerts?: () => void;
+  onSelectDemoPersona?: (persona: "fresher-design" | "intern-swe" | "senior-design") => void;
 }
 
 export const OpportunityFilterBar: React.FC<OpportunityFilterBarProps> = ({
@@ -21,9 +23,11 @@ export const OpportunityFilterBar: React.FC<OpportunityFilterBarProps> = ({
   profile,
   totalCount,
   filteredCount,
+  savedCount = 0,
   onTriggerTinyFishScan,
   isScanningLive,
-  onOpenInstantAlerts
+  onOpenInstantAlerts,
+  onSelectDemoPersona
 }) => {
   const firstName = profile.name.split(" ")[0];
 
@@ -66,7 +70,10 @@ export const OpportunityFilterBar: React.FC<OpportunityFilterBarProps> = ({
                   height: 38
                 }}
               >
-                <span style={{ fontSize: "0.9375rem" }}>⚡</span>
+                <svg className="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
                 <span>15-Min Instant Alerts</span>
               </button>
             )}
@@ -171,17 +178,49 @@ export const OpportunityFilterBar: React.FC<OpportunityFilterBarProps> = ({
         </div>
       </div>
 
-      {/* Results Status Header */}
+      {/* Results Status & Behavioral Goal-Gradient / Persona Switcher Row */}
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "var(--s-3)", paddingInline: 4 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <span className="t-label">Radar Status:</span>
           <span className="badge ok">
             ✓ Curated Golden Dataset · Direct ATS
           </span>
+          {onSelectDemoPersona && (
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: 4 }} role="group" aria-label="Demo persona switcher">
+              <span className="t-small dim" style={{ marginRight: 2 }}>Demo Persona:</span>
+              <button
+                type="button"
+                className="pill sm pill-interactive"
+                aria-pressed={profile.targetRole === "Product Designer" && profile.experienceLevel === "Intern / Fresher"}
+                onClick={() => onSelectDemoPersona("fresher-design")}
+                title="Switch to Fresher Product Designer persona"
+              >
+                Designer (Fresher)
+              </button>
+              <button
+                type="button"
+                className="pill sm pill-interactive"
+                aria-pressed={profile.targetRole === "Software Engineer"}
+                onClick={() => onSelectDemoPersona("intern-swe")}
+                title="Switch to Software Engineer Intern persona"
+              >
+                SWE (Intern)
+              </button>
+              <button
+                type="button"
+                className="pill sm pill-interactive"
+                aria-pressed={profile.experienceLevel === "Senior (5+ yrs)"}
+                onClick={() => onSelectDemoPersona("senior-design")}
+                title="Switch to Senior Product Designer persona"
+              >
+                Senior Designer
+              </button>
+            </div>
+          )}
         </div>
 
         <span className="t-small dim">
-          Showing <b>{filteredCount}</b> of {totalCount} verified opportunities open
+          Showing <b>{filteredCount}</b> of {totalCount} verified &middot; <b>{savedCount}</b> tracked
         </span>
       </div>
     </div>
